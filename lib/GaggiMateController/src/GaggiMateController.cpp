@@ -8,6 +8,9 @@
 #include <peripherals/SimplePump.h>
 
 #include <memory>
+#ifdef THERMOCOUPLE_MAX6675
+#include <peripherals/Max6675Thermocouple.h>
+#endif
 #include <peripherals/NtcThermistor.h>
 #include <utility>
 
@@ -46,9 +49,15 @@ void GaggiMateController::setup() {
     detectAddon();
 
     if (!_config.capabilites.dualBoiler) {
+#ifdef THERMOCOUPLE_MAX6675
+        brewTemperature = std::make_unique<Max6675Thermocouple>(
+            _config.maxCsPin, _config.maxMisoPin, _config.maxSckPin, [this](float temperature) { /* noop */ },
+            [this]() { thermalRunawayShutdown(); });
+#else
         brewTemperature = std::make_unique<Max31855Thermocouple>(
             _config.maxCsPin, _config.maxMisoPin, _config.maxSckPin, [this](float temperature) { /* noop */ },
             [this]() { thermalRunawayShutdown(); });
+#endif
     }
     if (_config.capabilites.pressure || _config.capabilites.dualBoiler) {
         adc = std::make_unique<ADSAdc>(_config.pressureSda, _config.pressureScl, _config.adcRates,
@@ -470,6 +479,11 @@ void GaggiMateController::sendTankLevel() {
 void GaggiMateController::registerBoardConfig(ControllerConfig config) { configs.push_back(config); }
 
 void GaggiMateController::detectBoard() {
+#ifdef FORCE_BOARD_CONFIG
+    _config = FORCE_BOARD_CONFIG;
+    ESP_LOGI(LOG_TAG, "Using forced board config: %s", _config.name.c_str());
+    return;
+#endif
     constexpr int MAX_DETECT_RETRIES = 3;
     pinMode(DETECT_EN_PIN, OUTPUT);
     pinMode(DETECT_VALUE_PIN, INPUT_PULLDOWN);

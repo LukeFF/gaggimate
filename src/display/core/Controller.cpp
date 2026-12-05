@@ -40,6 +40,8 @@
 #include <display/drivers/HeadlessDriver.h>
 #elif defined(GAGGIMATE_SIM)
 #include <SdlDriver.h> // desktop SDL panel stands in for the hardware drivers
+#elif defined(WAVESHARE_43B)
+#include <display/drivers/Waveshare43BDriver.h>
 #else
 #include <Preferences.h>
 #include <display/drivers/AmoledDisplayDriver.h>
@@ -200,6 +202,10 @@ void Controller::setupPanel() {
     driver->init();
 #elif defined(GAGGIMATE_SIM)
     driver = SdlDriver::getInstance(); // desktop SDL panel
+    driver->init();
+#elif defined(WAVESHARE_43B)
+    driver = Waveshare43BDriver::getInstance();
+    gaugeSetpointsInside = false;
     driver->init();
 #else
     // The panel can't change after flashing, so cache the detection result in NVS
