@@ -32,7 +32,7 @@ constexpr int PIN_RGB_DATA[16] = {
     1,  2,  42, 41, 40      // R3..R7
 };
 
-constexpr uint32_t RGB_PCLK_HZ = 16 * 1000 * 1000;
+constexpr uint32_t RGB_PCLK_HZ = 14 * 1000 * 1000;
 } // namespace
 
 Waveshare43BPanel::Waveshare43BPanel() = default;

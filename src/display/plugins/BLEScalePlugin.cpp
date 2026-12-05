@@ -9,7 +9,7 @@
 #include <scales/difluid.h>
 #include <scales/dot.h>
 #include <scales/eclair.h>
-#include <scales/eureka.h>
+#include "scales/EurekaScaleDriver.h"
 #include <scales/felicitaScale.h>
 #include <scales/myscale.h>
 #include <scales/timemore.h>
@@ -66,7 +66,7 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
     DecentScalesPlugin::apply();
     DifluidScalesPlugin::apply();
     EclairScalesPlugin::apply();
-    EurekaScalesPlugin::apply();
+    gaggimate::scales::EurekaScaleDriverPlugin::apply();
     FelicitaScalePlugin::apply();
     TimemoreScalesPlugin::apply();
     VariaScalesPlugin::apply();
@@ -92,7 +92,16 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
         ESP_LOGW("BLEScalePlugin", "Controller disconnected, stopping BLE scan");
         active = false;
     });
-    manager->on("controller:brew:prestart", [this](Event const &) { onProcessStart(); });
+    manager->on("controller:brew:prestart", [this](Event const &) {
+        onProcessStart();
+        if (scale != nullptr && scale->isConnected() && scale->hasTimerControl()) {
+            scale->resetTimer();
+            delay(20);
+            if (scale != nullptr && scale->isConnected()) {
+                scale->startTimer();
+            }
+        }
+    });
     manager->on("controller:brew:end", [this](Event const &) {
         if (scale != nullptr && scale->isConnected() && scale->hasTimerControl()) {
             scale->stopTimer();
